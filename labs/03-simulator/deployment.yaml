@@ -19,8 +19,16 @@ spec:
         app.kubernetes.io/name: payment-simulator   # must satisfy spec.selector
         processor: acme-pay
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: simulator
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           image: payment-simulator:0.4.0
           ports:
             - name: http

@@ -14,8 +14,22 @@ spec:
       labels:
         app.kubernetes.io/name: redis
     spec:
+      securityContext:
+        runAsNonRoot: true
+        # 999 = the image's own 'redis' user, which owns the existing data files.
+        # fsGroup can't re-own files on kind's local-path volumes (it does on EBS),
+        # so the UID must match the files already on disk.
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: redis
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           image: redis:7.4-alpine
           args:
             - --appendonly
