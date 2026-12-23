@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-tenants-to-simulator
+  namespace: simulator
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: payment-simulator
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          tenant: retail
+    - namespaceSelector:
+        matchLabels:
+          tenant: stores
+    ports:
+    - port: 8080
+      protocol: TCP

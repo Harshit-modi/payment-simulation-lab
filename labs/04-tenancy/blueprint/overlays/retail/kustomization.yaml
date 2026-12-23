@@ -1,0 +1,6 @@
+resources:
+  - ../../base
+namespace: team-retail
+labels:
+  - pairs:
+      tenant: retail

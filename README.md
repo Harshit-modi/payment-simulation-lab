@@ -15,6 +15,7 @@ The payment simulator itself is not built yet. We build it during the labs.
 | `scripts/verify.sh` | End-to-end smoke test in a throwaway `lab-verify` namespace |
 | `scripts/delete-cluster.sh` | Deletes **only** `payment-lab`, after you confirm |
 | `labs/01-foundations/` | First lab |
+| `labs/04-tenancy/blueprint/` | Tenant blueprint (Kustomize): `base/` is one tenant, `overlays/<team>/` adds the name and label, `platform/` is the simulator's ingress allowlist |
 | `charts/` | Helm charts, added later |
 | `.kube/` | Project kubeconfig, created by the scripts and **git-ignored** |
 
@@ -109,6 +110,8 @@ Optional: `brew services start colima` starts Colima automatically at login. It 
 ./scripts/delete-cluster.sh      # asks you to type "payment-lab"
 ./scripts/create-cluster.sh      # rebuilds from kind/payment-lab.yaml
 kubectl apply -f labs/...        # reapply whatever the labs need
+kubectl apply -k labs/04-tenancy/blueprint/overlays/retail   # one per tenant; then:
+kubectl apply -f labs/04-tenancy/blueprint/platform/
 ```
 
 ### Delete only this practice cluster
