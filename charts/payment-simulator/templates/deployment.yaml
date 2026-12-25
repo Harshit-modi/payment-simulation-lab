@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "payment-simulator.deployName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: payment-simulator
+spec:
+  replicas: {{ .Values.replicas }}
+  minReadySeconds: 30
+  progressDeadlineSeconds: 60
+  # The Deployment manages Pods whose labels match this. Immutable after creation.
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payment-simulator
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: payment-simulator   # must satisfy spec.selector
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        processor: acme-pay
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: simulator
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          image: payment-simulator:{{ .Values.image.tag | default .Chart.AppVersion }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REDIS_URL
+              value: {{ .Values.redis.url }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 5
+            failureThreshold: 12
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: profile-config
+              mountPath: /etc/simulator
+      volumes:
+        - name: profile-config
+          configMap:
+            name: {{ include "payment-simulator.profileName" . }}
+      topologySpreadConstraints:
+        # Constraints apply only at scheduling time. matchLabelKeys stops a rollout
+        # from counting the old revision's Pods (which then get deleted).
+        # Zones: prefer balance, but never block failover during a zone outage.
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: payment-simulator
+              app.kubernetes.io/instance: {{ .Release.Name }}
+          matchLabelKeys: [pod-template-hash]   # spread each revision on its own
+        # Nodes: never put all replicas on one node. Honor taints so the
+        # tainted control-plane node isn't counted as an empty domain.
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: payment-simulator
+              app.kubernetes.io/instance: {{ .Release.Name }}
+          matchLabelKeys: [pod-template-hash]   # spread each revision on its own

@@ -1,0 +1,11 @@
+replicas: 1
+
+profile:
+  version: v3
+
+image:
+  tag: ""
+
+# Redis primary, addressed by its stable per-Pod name (StatefulSet redis-0)
+redis:
+  url: redis://redis-0.redis.simulator.svc.cluster.local:6379/0
